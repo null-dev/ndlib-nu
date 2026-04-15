@@ -36,3 +36,38 @@ export def where-nested [
     let input = $in
     $input | where-nested-at $predicate []
 }
+
+# Recursively map a value, passing the path to each visited value as a list of
+# keys and indexes. An empty path represents the input value itself.
+def each-nested-at [
+    mapper: closure         # The function to run over each element and path
+    path: list<any>         # The path to the current value
+]: any -> list<any> {
+    let input = $in
+    let input_type = $input | describe -d | get type
+
+    let mapped = [(do $mapper $input $path)]
+    let nested_values = if $input_type == "record" {
+        $input | items {|key, value| { value: $value, path: ($path ++ [$key]) } }
+    } else if $input_type == "list" or $input_type == "table" {
+        $input | enumerate | each {|item| { value: $item.item, path: ($path ++ [$item.index]) } }
+    } else { [] }
+
+    $mapped ++ ($nested_values | reduce --fold [] {|item, mapped|
+        $mapped ++ ($item.value | each-nested-at $mapper $item.path)
+    })
+}
+
+# Apply a function to the value and all nested values, returning the results in a
+# flat list. The function receives each value as its first positional argument and
+# the value path as its second positional argument.
+@search-terms map transform recursive
+@example "return the depth of each value" { {a: [one two], b: 3} | each-nested {|value, path| $path | length } } --result [0 1 2 2 1]
+@example "return each value path" { {a: [one two], b: {c: three}} | each-nested {|value, path| $path } } --result [[] [a] [a 0] [a 1] [b] [b c]]
+@example "transform a table by row and field path" { [[name tags]; [alice [dev ops]]] | each-nested {|value, path| { path: $path, value: $value } } | where path == [0 tags 1] | get value.0 } --result ops
+export def each-nested [
+    mapper: closure         # The function to run over each element and path
+]: any -> list<any> {
+    let input = $in
+    $input | each-nested-at $mapper []
+}
