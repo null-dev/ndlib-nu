@@ -71,3 +71,47 @@ export def each-nested [
     let input = $in
     $input | each-nested-at $mapper []
 }
+
+# Recursively map a value in place, passing the path to each visited value as a
+# list of keys and indexes. Children are mapped before their parents.
+def each-nested-in-place-at [
+    mapper: closure         # The function to run over each element and path
+    path: list<any>         # The path to the current value
+]: any -> any {
+    let input = $in
+    let input_type = $input | describe -d | get type
+
+    let mapped = if $input_type == "record" {
+        $input | items {|key, value|
+            {
+                key: $key,
+                value: ($value | each-nested-in-place-at $mapper ($path ++ [$key])),
+            }
+        } | reduce --fold {} {|item, record|
+            $record | insert $item.key $item.value
+        }
+    } else if $input_type == "list" or $input_type == "table" {
+        $input | enumerate | each {|item|
+            $item.item | each-nested-in-place-at $mapper ($path ++ [$item.index])
+        }
+    } else {
+        $input
+    }
+
+    do $mapper $mapped $path
+}
+
+# Apply a function to the value and all nested values while retaining the nested
+# structure. The function receives each value as its first positional argument
+# and the value path as its second positional argument. Nested values are
+# transformed before their parent values.
+@search-terms map transform recursive inplace depth-first
+@example "increment nested numbers" { {a: [1 2], b: {c: 3}} | each-nested-in-place {|value| if (($value | describe) == "int") { $value + 1 } else { $value } } } --result {a: [2 3], b: {c: 4}}
+@example "transform a value by path" { {a: [one two], b: three} | each-nested-in-place {|value, path| if $path == [a 1] { $value | str upcase } else { $value } } } --result {a: [one TWO], b: three}
+@example "map table cells in place" { [[name count]; [alice 1] [bob 2]] | each-nested-in-place {|value| if (($value | describe) == "int") { $value * 10 } else { $value } } } --result [[name count]; [alice 10] [bob 20]]
+export def each-nested-in-place [
+    mapper: closure         # The function to run over each element and path
+]: any -> any {
+    let input = $in
+    $input | each-nested-in-place-at $mapper []
+}
