@@ -1,3 +1,6 @@
+# String operations
+# -----------------------------------------------------------------------------
+
 const SHELL_DANGEROUS_CHARS_REGEX: string = '[^a-zA-Z-_.]'
 const SHELL_SQ_REPLACEMENTS: record = {
     "'": "'\"'\"'"
