@@ -51,7 +51,13 @@ def quote_lang_complete []: nothing -> list<string> {
     quote_lang_handlers | each { first }
 }
 
+# Quote strings for use in another language's command syntax.
+#
+# Accepts a string or list of strings and returns each input quoted only when
+# needed for the selected language. For shell-like languages, this prefers
+# single or double quotes based on which form requires fewer escapes.
 export def quote [
+    # Language or language alias to quote for.
     lang: string@quote_lang_complete
 ]: [
     string -> string
