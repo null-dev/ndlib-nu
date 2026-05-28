@@ -1,6 +1,78 @@
 # Operations that can be applied on any value (e.g. strings, lists, records, etc...)
 # -----------------------------------------------------------------------------
 
+# Check if the input value is a string.
+@example "string is a string" { "hello" | value is-string } --result true
+@example "int is not a string" { 42 | value is-string } --result false
+export def "value is-string" []: any -> bool {
+    ($in | describe -d | get type) == "string"
+}
+
+# Check if the input value is an integer.
+@example "int is an int" { 42 | value is-int } --result true
+@example "float is not an int" { 3.14 | value is-int } --result false
+export def "value is-int" []: any -> bool {
+    ($in | describe -d | get type) == "int"
+}
+
+# Check if the input value is a float.
+@example "float is a float" { 3.14 | value is-float } --result true
+@example "int is not a float" { 42 | value is-float } --result false
+export def "value is-float" []: any -> bool {
+    ($in | describe -d | get type) == "float"
+}
+
+# Check if the input value is a boolean.
+@example "bool is a bool" { true | value is-bool } --result true
+@example "int is not a bool" { 0 | value is-bool } --result false
+export def "value is-bool" []: any -> bool {
+    ($in | describe -d | get type) == "bool"
+}
+
+# Check if the input value is a record.
+@example "record is a record" { {a: 1} | value is-record } --result true
+@example "list is not a record" { [1 2] | value is-record } --result false
+export def "value is-record" []: any -> bool {
+    ($in | describe -d | get type) == "record"
+}
+
+# Check if the input value is a list (but not a table).
+@example "list is a list" { [1 2 3] | value is-list } --result true
+@example "record is not a list" { {a: 1} | value is-list } --result false
+@example "table is not a plain list" { [[name]; [alice]] | value is-list } --result false
+export def "value is-list" []: any -> bool {
+    let d = $in | describe -d
+    ($d | get type) == "list" and not (($d | get detailed_type) | str starts-with "table")
+}
+
+# Check if the input value is a table (a list of uniform records).
+@example "table is a table" { [[name]; [alice]] | value is-table } --result true
+@example "plain list is not a table" { [1 2] | value is-table } --result false
+export def "value is-table" []: any -> bool {
+    ($in | describe -d | get detailed_type) | str starts-with "table"
+}
+
+# Check if the input value is null.
+@example "null is null" { null | value is-null } --result true
+@example "empty string is not null" { "" | value is-null } --result false
+export def "value is-null" []: any -> bool {
+    ($in | describe -d | get type) == "nothing"
+}
+
+# Check if the input value is a closure.
+@example "closure is a closure" { {|| 42} | value is-closure } --result true
+@example "string is not a closure" { "fn" | value is-closure } --result false
+export def "value is-closure" []: any -> bool {
+    ($in | describe -d | get type) == "closure"
+}
+
+# Check if the input value is a binary (raw bytes).
+@example "binary is binary" { 0x[FF] | value is-binary } --result true
+@example "string is not binary" { "bytes" | value is-binary } --result false
+export def "value is-binary" []: any -> bool {
+    ($in | describe -d | get type) == "binary"
+}
+
 # Recursively search a value, passing the path to each visited value as a cell
 # path. An empty path represents the input value itself.
 def where-nested-at [
