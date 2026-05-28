@@ -36,20 +36,12 @@ export def "value is-record" []: any -> bool {
     ($in | describe -d | get type) == "record"
 }
 
-# Check if the input value is a list (but not a table).
+# Check if the input value is a list or table.
 @example "list is a list" { [1 2 3] | value is-list } --result true
+@example "table is a list" { [[name]; [alice]] | value is-list } --result true
 @example "record is not a list" { {a: 1} | value is-list } --result false
-@example "table is not a plain list" { [[name]; [alice]] | value is-list } --result false
 export def "value is-list" []: any -> bool {
-    let d = $in | describe -d
-    ($d | get type) == "list" and not (($d | get detailed_type) | str starts-with "table")
-}
-
-# Check if the input value is a table (a list of uniform records).
-@example "table is a table" { [[name]; [alice]] | value is-table } --result true
-@example "plain list is not a table" { [1 2] | value is-table } --result false
-export def "value is-table" []: any -> bool {
-    ($in | describe -d | get detailed_type) | str starts-with "table"
+    ($in | describe -d | get type) == "list"
 }
 
 # Check if the input value is null.
