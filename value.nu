@@ -171,7 +171,7 @@ def each-nested-in-place-at [
 # transformed before their parent values.
 @search-terms map transform recursive inplace depth-first
 @example "increment nested numbers" { {a: [1 2], b: {c: 3}} | each-nested-in-place {|value| if (($value | describe) == "int") { $value + 1 } else { $value } } } --result {a: [2 3], b: {c: 4}}
-@example "transform a value by path" { {a: [one two], b: three} | each-nested-in-place {|value, path| if $path == $.a.1 { $value | str upcase } else { $value } } } --result {a: [one TWO], b: three}
+@example "transform a value by path" { {a: [one two], b: three} | each-nested-in-place {|value, path| if $path == $.a.1 { $value | str uppercase } else { $value } } } --result {a: [one TWO], b: three}
 @example "map table cells in place" { [[name count]; [alice 1] [bob 2]] | each-nested-in-place {|value| if (($value | describe) == "int") { $value * 10 } else { $value } } } --result [[name count]; [alice 10] [bob 20]]
 export def each-nested-in-place [
     mapper: closure         # The function to run over each element and cell path

@@ -291,7 +291,7 @@ def 'test each-nested-in-place: identity preserves structure' [] {
 
 @test
 def 'test each-nested-in-place: transforms by path' [] {
-    let result = {a: [one two], b: three} | each-nested-in-place {|v, path| if $path == $.a.1 { $v | str upcase } else { $v }}
+    let result = {a: [one two], b: three} | each-nested-in-place {|v, path| if $path == $.a.1 { $v | str uppercase } else { $v }}
     assert equal $result {a: [one TWO], b: three}
 }
 
